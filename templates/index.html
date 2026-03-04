@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Tracker Pro</title>
+    <!-- CSS Internal -->
+    <style>
+        :root { 
+            --bg: #f5f7fa; --side: #ffffff; --card: #ffffff; --text: #2d3436; 
+            --border: #dfe6e9; --accent: #0984e3; --green: #00b894; --red: #d63031; 
+        }
+        [data-theme="dark"] { 
+            --bg: #0b0e14; --side: #151921; --card: #151921; 
+            --text: #d1d5db; --border: #2d343f; 
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); 
+            color: var(--text); margin: 0; display: flex; height: 100vh; 
+            transition: 0.3s; overflow: hidden; 
+        }
+        
+        /* Sidebar Navigation */
+        .sidebar { 
+            width: 70px; background: var(--side); border-right: 1px solid var(--border); 
+            display: flex; flex-direction: column; align-items: center; padding-top: 30px; 
+        }
+        .nav-btn { 
+            background: none; border: none; font-size: 24px; color: var(--text); 
+            padding: 15px; cursor: pointer; opacity: 0.4; transition: 0.2s; position: relative; 
+        }
+        .nav-btn.active { opacity: 1; color: var(--accent); }
+        .nav-btn.active::after { 
+            content: ''; position: absolute; left: 0; height: 30px; 
+            width: 4px; background: var(--accent); border-radius: 0 4px 4px 0; 
+        }
+
+        /* Content Area */
+        .view { flex: 1; padding: 30px; overflow-y: auto; display: none; }
+        .view.active { display: block; }
+        
+        .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; max-width: 1000px; }
+        .card { 
+            background: var(--card); padding: 20px; border-radius: 12px; 
+            border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); 
+        }
+        
+        h3 { 
+            margin: 0 0 15px 0; font-size: 0.75rem; color: #636e72; 
+            text-transform: uppercase; letter-spacing: 1px; 
+        }
+
+        /* Form Styling */
+        input, select { 
+            background: var(--bg); border: 1px solid var(--border); color: var(--text); 
+            padding: 12px; border-radius: 8px; width: 100%; box-sizing: border-box; 
+            outline: none; font-size: 14px; 
+        }
+        .btn-save { 
+            background: var(--accent); color: white; border: none; padding: 14px; 
+            border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; transition: 0.2s; 
+        }
+        .btn-save:hover { filter: brightness(1.1); }
+
+        /* Tables & Lists */
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        .item-row { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 12px; background: rgba(0,0,0,0.02); border-radius: 10px; 
+            margin-bottom: 10px; border: 1px solid var(--border); 
+        }
+        
+        .val-up { color: var(--green); font-weight: bold; }
+        .val-down { color: var(--red); font-weight: bold; }
+        .del-link { color: #b2bec3; text-decoration: none; font-size: 18px; font-weight: bold; }
+        .del-link:hover { color: var(--red); }
+    </style>
+</head>
+<body data-theme="{{ theme }}">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <button class="nav-btn active" onclick="openView('wallet', this)">💼</button>
+        <button class="nav-btn" onclick="openView('settings', this)">⚙️</button>
+    </div>
+
+    <!-- WALLET PAGE -->
+    <div id="wallet" class="view active">
+        <h2 style="margin-bottom: 25px;">{{ text.title }}</h2>
+        
+        <div class="grid">
+            <!-- LEFT COLUMN: INPUT & HISTORY -->
+            <div>
+                <div class="card">
+                    <h3>{{ text.add }}</h3>
+                    <form method="POST">
+                        <input type="text" name="coin" placeholder="BTC / XAUT" required style="margin-bottom: 10px;">
+                        
+                        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                            <input type="number" step="any" name="val" placeholder="{{ text.amt }}" required style="flex: 3;">
+                            <select name="u_amt" style="flex: 1.5;">
+                                <option value="USD">$</option>
+                                <option value="IDR">Rp</option>
+                            </select>
+                        </div>
+                        
+                        <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                            <input type="number" step="any" name="price" placeholder="{{ text.prc }}" required style="flex: 3;">
+                            <select name="u_prc" style="flex: 1.5;">
+                                <option value="USD">$</option>
+                                <option value="IDR">Rp</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn-save">{{ text.add }}</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>{{ text.hist }}</h3>
+                    <table>
+                        {% for r in hist %}
+                        <tr>
+                            <td><strong>{{ r[1] }}</strong><br><small style="color:#636e72">{{ r[5] }}</small></td>
+                            <td style="text-align:right">{{ curr_sym }} {{ "{:,.0f}".format(r[3] * rate) }}</td>
+                            <td style="width: 30px; text-align:right">
+                                <a href="/delete/{{ r[0] }}" class="del-link" onclick="return confirm('Hapus?')">×</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: TOTALS & ALLOCATION -->
+            <div>
+                <div class="card">
+                    <h3>{{ text.val }}</h3>
+                    <h1 style="margin:5px 0; font-size: 2.2rem;">{{ curr_sym }} {{ "{:,.2f}".format(total_cur) }}</h1>
+                    <div class="{{ 'val-up' if pnl >= 0 else 'val-down' }}">
+                        {{ "▲" if pnl >= 0 else "▼" }} {{ "%.2f"|format(pnl) }}%
+                        <span style="color:#636e72; font-weight:normal; font-size:12px; margin-left:10px">
+                            ({{ text.inv }}: {{ curr_sym }} {{ "{:,.0f}".format(total_inv) }})
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>{{ text.alloc }}</h3>
+                    {% for c, info in aset.items() %}
+                    <div class="item-row">
+                        <div>
+                            <span style="font-weight:bold; color:var(--accent)">${{ c }}</span> 
+                            <small style="margin-left:5px; color:#636e72">{{ "%.1f"|format(info.ratio) }}%</small>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="val-up">{{ curr_sym }} {{ "{:,.0f}".format(info.cur_val * rate) }}</div>
+                            <small style="color:#636e72">{{ "%.4f"|format(info.qty) }} {{ c }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div id="settings" class="view">
+        <h2 style="margin-bottom: 25px;">{{ text.set }}</h2>
+        <div class="card" style="max-width: 450px;">
+            <form action="/settings" method="POST">
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">{{ text.lang }}</label>
+                <select name="lang" style="margin-bottom:20px;">
+                    <option value="id" {% if lang_code == 'id' %}selected{% endif %}>Bahasa Indonesia</option>
+                    <option value="en" {% if lang_code == 'en' %}selected{% endif %}>English</option>
+                </select>
+
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">{{ text.curr }}</label>
+                <select name="curr" style="margin-bottom:20px;">
+                    <option value="USD" {% if curr_code == 'USD' %}selected{% endif %}>USD ($)</option>
+                    <option value="IDR" {% if curr_code == 'IDR' %}selected{% endif %}>IDR (Rupiah)</option>
+                </select>
+
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">{{ text.theme }}</label>
+                <select name="theme" style="margin-bottom:25px;">
+                    <option value="dark" {% if theme == 'dark' %}selected{% endif %}>Dark Mode</option>
+                    <option value="light" {% if theme == 'light' %}selected{% endif %}>Light Mode</option>
+                </select>
+
+                <button type="submit" class="btn-save">{{ text.save }}</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JS Navigasi Halaman -->
+    <script>
+        function openView(viewId, btn) {
+            // Sembunyikan semua view
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            // Hilangkan status active semua tombol
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            // Tampilkan view yang dipilih
+            document.getElementById(viewId).classList.add('active');
+            // Aktifkan tombol yang diklik
+            btn.classList.add('active');
+        }
+    </script>
+</body>
+</html>
